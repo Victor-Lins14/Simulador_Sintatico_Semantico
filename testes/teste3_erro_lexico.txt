@@ -1,0 +1,5 @@
+// Teste 3: Codigo com erros lexicos (caracteres invalidos)
+int a = 10;
+int b = 20 @;
+#
+a = a + 5;

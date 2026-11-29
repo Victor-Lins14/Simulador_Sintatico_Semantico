@@ -1,0 +1,15 @@
+// Teste 2: Controle de escopo aninhado e shadowing valido
+int x = 10;
+float taxa = 1.5;
+
+{
+    // Novo escopo: x booleano sombreia o x inteiro global
+    bool x = true;
+    if (x) {
+        int y = 20;
+        taxa = taxa + y;
+    }
+}
+
+// De volta ao escopo global: x volta a ser int
+x = x + 5;

@@ -1,0 +1,280 @@
+\documentclass[12pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[brazil]{babel}
+\usepackage{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{verbatim}
+
+\geometry{margin=2.5cm}
+\sloppy
+
+\title{Relatório — Analisador Léxico, Sintático e Semântico com PLY}
+\author{Victor Lins (Matrícula: 2410448) \\ Disciplina: Aspectos Teóricos da Computação}
+\date{\today}
+
+\begin{document}
+
+\maketitle
+
+\section{Evolução da Etapa Anterior e Escolha Tecnológica}
+
+Na etapa anterior (\texttt{Simulador\_Lexico}), desenvolveu-se um analisador léxico em JFlex integrado a uma pilha simples para validar o balanceamento de chaves e parênteses. Nesta etapa, o projeto foi evoluído para um front-end completo de compilador sobre uma \textbf{mini-linguagem imperativa tipada}, incorporando:
+\begin{itemize}
+    \item Declarações de variáveis com tipos primitivos (\texttt{int}, \texttt{float}, \texttt{bool});
+    \item Atribuições e expressões aritméticas, relacionais e lógicas com precedência formal;
+    \item Estruturas condicionais (\texttt{if}/\texttt{else}), laços de repetição (\texttt{while}) e blocos de escopo (\texttt{\{ ... \}});
+    \item Construção da \textbf{Árvore Sintática Abstrata (AST)} e análise semântica com \textbf{Tabela de Símbolos}.
+\end{itemize}
+
+Optou-se por \textbf{Python + PLY (Python Lex-Yacc 3.11)} por reproduzir diretamente a arquitetura clássica Lex/Yacc (equivalente a JFlex + JCup), com especificação declarativa simples, geração automática das tabelas \textbf{LALR(1)} (\texttt{parsetab.py}) e integração direta com as estruturas da AST e da Tabela de Símbolos.
+
+\section{Especificação Léxica e Gramática Livre de Contexto (GLC)}
+
+\subsection{Tokens e Expressões Regulares (\texttt{lexer.py})}
+
+Os lexemas da linguagem são classificados nos seguintes tokens:
+\begin{itemize}
+    \item \textbf{Palavras reservadas:} \texttt{INT} (\texttt{int}), \texttt{FLOAT} (\texttt{float}), \texttt{BOOL} (\texttt{bool}), \texttt{IF} (\texttt{if}), \texttt{ELSE} (\texttt{else}), \texttt{WHILE} (\texttt{while}), \texttt{TRUE} (\texttt{true}), \texttt{FALSE} (\texttt{false});
+    \item \textbf{Literais e identificadores:} \texttt{NUM\_FLOAT} (\texttt{\textbackslash d+\textbackslash{}.\textbackslash d+}), \texttt{NUM\_INT} (\texttt{\textbackslash d+}), \texttt{IDENT} (\texttt{[A-Za-z\_][A-Za-z0-9\_]*});
+    \item \textbf{Operadores aritméticos e atribuição:} \texttt{MAIS} (\texttt{+}), \texttt{MENOS} (\texttt{-}), \texttt{VEZES} (\texttt{*}), \texttt{DIVIDE} (\texttt{/}), \texttt{ATRIB} (\texttt{=});
+    \item \textbf{Operadores relacionais:} \texttt{IGUAL} (\texttt{==}), \texttt{DIFERENTE} (\texttt{!=}), \texttt{MENOR} (\texttt{<}), \texttt{MENOR\_IGUAL} (\texttt{<=}), \texttt{MAIOR} (\texttt{>}), \texttt{MAIOR\_IGUAL} (\texttt{>=});
+    \item \textbf{Operadores lógicos:} \texttt{E} (\texttt{\&\&}), \texttt{OU} (\texttt{||}), \texttt{NAO} (\texttt{!});
+    \item \textbf{Delimitadores:} \texttt{ABRE\_PAR} (\texttt{(}), \texttt{FECHA\_PAR} (\texttt{)}), \texttt{ABRE\_CHAVE} (\texttt{\{}), \texttt{FECHA\_CHAVE} (\texttt{\}}), \texttt{PONTO\_VIRGULA} (\texttt{;});
+    \item \textbf{Ignorados:} comentários de linha (\texttt{//[\textasciicircum\textbackslash n]*}) e espaços em branco (\texttt{[ \textbackslash t\textbackslash r]+}), mantendo a contagem de linhas (\texttt{\textbackslash n+}) e colunas.
+\end{itemize}
+
+\subsection{Definição Formal da GLC ($G = (V, T, P, S)$)}
+
+\begin{itemize}
+    \item $S = \texttt{programa}$ (símbolo inicial);
+    \item $V = \{$ \texttt{programa}, \texttt{lista\_comandos}, \texttt{comando}, \texttt{bloco}, \texttt{declaracao}, \texttt{tipo}, \texttt{atribuicao}, \texttt{condicional}, \texttt{repeticao}, \texttt{expressao} $\}$;
+    \item $T$: conjunto dos tokens listados na Seção 2.1;
+    \item $P$: conjunto de produções abaixo:
+\end{itemize}
+
+\begin{verbatim}
+programa        -> lista_comandos
+lista_comandos  -> lista_comandos comando | epsilon
+comando         -> declaracao | atribuicao | condicional | repeticao | bloco
+bloco           -> ABRE_CHAVE lista_comandos FECHA_CHAVE
+declaracao      -> tipo IDENT PONTO_VIRGULA
+                 | tipo IDENT ATRIB expressao PONTO_VIRGULA
+tipo            -> INT | FLOAT | BOOL
+atribuicao      -> IDENT ATRIB expressao PONTO_VIRGULA
+condicional     -> IF ABRE_PAR expressao FECHA_PAR bloco
+                 | IF ABRE_PAR expressao FECHA_PAR bloco ELSE bloco
+repeticao       -> WHILE ABRE_PAR expressao FECHA_PAR bloco
+expressao       -> expressao MAIS expressao
+                 | expressao MENOS expressao
+                 | expressao VEZES expressao
+                 | expressao DIVIDE expressao
+                 | expressao IGUAL expressao
+                 | expressao DIFERENTE expressao
+                 | expressao MENOR expressao
+                 | expressao MENOR_IGUAL expressao
+                 | expressao MAIOR expressao
+                 | expressao MAIOR_IGUAL expressao
+                 | expressao E expressao
+                 | expressao OU expressao
+                 | NAO expressao
+                 | MENOS expressao
+                 | ABRE_PAR expressao FECHA_PAR
+                 | NUM_INT | NUM_FLOAT | TRUE | FALSE | IDENT
+\end{verbatim}
+
+\subsection{Precedência e Ausência de Conflitos}
+
+A precedência dos operadores foi declarada no PLY em ordem crescente de prioridade:
+\[
+\texttt{||} < \texttt{\&\&} < \{\texttt{==}, \texttt{!=}\} < \{\texttt{<}, \texttt{<=}, \texttt{>}, \texttt{>=}\} < \{\texttt{+}, \texttt{-}\} < \{\texttt{*}, \texttt{/}\} < \{\texttt{!}, \texttt{-}_{\text{unário}}\}
+\]
+Além disso, o uso obrigatório de \texttt{bloco} (\texttt{\{ ... \}}) em \texttt{if}, \texttt{else} e \texttt{while} elimina o problema do \emph{dangling-else}, garantindo uma gramática LALR(1) livre de conflitos (\textbf{0 shift/reduce} e \textbf{0 reduce/reduce}).
+
+\section{Tabela de Símbolos e Regras Semânticas}
+
+\subsection{Estrutura da Tabela de Símbolos (\texttt{semantico.py})}
+
+A \texttt{TabelaSimbolos} organiza escopos aninhados por meio de uma pilha (\texttt{pilha\_escopos}), iniciando em \texttt{global}. Cada bloco \texttt{\{ ... \}} empilha um novo escopo (\texttt{bloco\_1}, \texttt{bloco\_2}, ...) ao entrar e o desempilha ao sair. Cada entrada (\texttt{Simbolo}) armazena: \texttt{nome}, \texttt{tipo}, \texttt{escopo}, \texttt{linha}, \texttt{coluna} e \texttt{inicializada}. Todas as declarações são registradas em \texttt{todos\_simbolos} para exibição final completa.
+
+\subsection{Regras Semânticas Implementadas}
+
+\begin{enumerate}
+    \item \textbf{Redeclaração no mesmo escopo:} impede declarar duas vezes a mesma variável dentro do mesmo escopo, permitindo \emph{shadowing} em escopos internos.
+    \item \textbf{Variável não declarada:} verifica na pilha de escopos (do topo até o global) se toda variável lida ou atribuída foi declarada e ainda está visível.
+    \item \textbf{Compatibilidade de tipos em declarações e atribuições:} exige tipos idênticos, permitindo apenas promoção segura de \texttt{int} para \texttt{float}.
+    \item \textbf{Tipagem de expressões:} aritméticos (\texttt{+}, \texttt{-}, \texttt{*}, \texttt{/}) e \texttt{-} unário exigem \texttt{int}/\texttt{float}; relacionais (\texttt{<}, \texttt{<=}, \texttt{>}, \texttt{>=}) exigem numéricos e retornam \texttt{bool}; igualdade (\texttt{==}, \texttt{!=}) exige ambos numéricos ou ambos \texttt{bool}; lógicos (\texttt{\&\&}, \texttt{||}, \texttt{!}) exigem \texttt{bool} e retornam \texttt{bool}.
+    \item \textbf{Condição booleana obrigatória:} as condições de \texttt{if} e \texttt{while} devem ter tipo \texttt{bool}.
+    \item \textbf{Divisão por zero literal:} reporta erro semântico quando o divisor em uma operação \texttt{/} é o literal \texttt{0} ou \texttt{0.0}.
+\end{enumerate}
+
+\section{Implementação e Arquivos Integrados}
+
+\begin{itemize}
+    \item \texttt{lexer.py}: especificação léxica em \texttt{ply.lex} (equivalente ao \texttt{.flex}).
+    \item \texttt{parser.py}: especificação da GLC em \texttt{ply.yacc} (equivalente ao \texttt{.cup}), gerando \texttt{parsetab.py}.
+    \item \texttt{ast\_nodes.py}: definição das classes da AST e função \texttt{formatar\_arvore} em ASCII.
+    \item \texttt{semantico.py}: implementação da \texttt{TabelaSimbolos} e do \texttt{AnalisadorSemantico}.
+    \item \texttt{main.py}: executável CLI que integra as fases léxica, sintática e semântica.
+\end{itemize}
+
+\section{Exemplos de Execução e Testes}
+
+\subsection{Teste 1 — Programa Válido Completo (\texttt{teste1\_valido.txt})}
+
+\textbf{Entrada:}
+\begin{verbatim}
+// Teste 1: Programa completo valido com declaracoes, expressoes, if/else e while
+int contador = 0;
+int limite = 5;
+float media = 0.0;
+bool ativo = true;
+
+while (contador < limite && ativo) {
+    contador = contador + 1;
+    media = (media + contador) / 2.0;
+
+    if (media >= 2.5 || !ativo) {
+        int bonus = 10;
+        contador = contador + bonus;
+    } else {
+        contador = contador + 0;
+    }
+}
+\end{verbatim}
+
+\textbf{Saída (AST, Tabela de Símbolos e Veredito):}
+\begin{verbatim}
+============================================================
+2. ANALISE SINTATICA (ARVORE DE DERIVACAO / AST)
+============================================================
+Programa
+|-- cmd[0]: Declaracao(int contador) [L2:C1]
+|   `-- valor: Literal(int: 0) [L2:C16]
+|-- cmd[1]: Declaracao(int limite) [L3:C1]
+|   `-- valor: Literal(int: 5) [L3:C14]
+|-- cmd[2]: Declaracao(float media) [L4:C1]
+|   `-- valor: Literal(float: 0.0) [L4:C15]
+|-- cmd[3]: Declaracao(bool ativo) [L5:C1]
+|   `-- valor: Literal(bool: true) [L5:C14]
+`-- cmd[4]: Repeticao(while) [L7:C1]
+    |-- condicao: OpBinaria('&&') [L7:C26]
+    |   |-- esq: OpBinaria('<') [L7:C17]
+    |   |   |-- esq: Identificador(contador) [L7:C8]
+    |   |   `-- dir: Identificador(limite) [L7:C19]
+    |   `-- dir: Identificador(ativo) [L7:C29]
+    `-- corpo: Bloco [L7:C36]
+        |-- cmd[0]: Atribuicao(contador =) [L8:C5]
+        |   `-- valor: OpBinaria('+') [L8:C25]
+        |       |-- esq: Identificador(contador) [L8:C16]
+        |       `-- dir: Literal(int: 1) [L8:C27]
+        |-- cmd[1]: Atribuicao(media =) [L9:C5]
+        |   `-- valor: OpBinaria('/') [L9:C32]
+        |       |-- esq: OpBinaria('+') [L9:C20]
+        |       |   |-- esq: Identificador(media) [L9:C14]
+        |       |   `-- dir: Identificador(contador) [L9:C22]
+        |       `-- dir: Literal(float: 2.0) [L9:C34]
+        `-- cmd[2]: Condicional(if) [L11:C5]
+            |-- condicao: OpBinaria('||') [L11:C22]
+            |   |-- esq: OpBinaria('>=') [L11:C15]
+            |   |   |-- esq: Identificador(media) [L11:C9]
+            |   |   `-- dir: Literal(float: 2.5) [L11:C18]
+            |   `-- dir: OpUnaria('!') [L11:C25]
+            |       `-- operando: Identificador(ativo) [L11:C26]
+            |-- entao: Bloco [L11:C33]
+            |   |-- cmd[0]: Declaracao(int bonus) [L12:C9]
+            |   |   `-- valor: Literal(int: 10) [L12:C21]
+            |   `-- cmd[1]: Atribuicao(contador =) [L13:C9]
+            |       `-- valor: OpBinaria('+') [L13:C29]
+            |           |-- esq: Identificador(contador) [L13:C20]
+            |           `-- dir: Identificador(bonus) [L13:C31]
+            `-- senao: Bloco [L14:C12]
+                `-- cmd[0]: Atribuicao(contador =) [L15:C9]
+                    `-- valor: OpBinaria('+') [L15:C29]
+                        |-- esq: Identificador(contador) [L15:C20]
+                        `-- dir: Literal(int: 0) [L15:C31]
+
+============================================================
+3. ANALISE SEMANTICA (TABELA DE SIMBOLOS)
+============================================================
++----------+-------+---------+-------+--------+--------------+
+| Nome     | Tipo  | Escopo  | Linha | Coluna | Inicializada |
++----------+-------+---------+-------+--------+--------------+
+| contador | int   | global  | 2     | 1      | Sim          |
+| limite   | int   | global  | 3     | 1      | Sim          |
+| media    | float | global  | 4     | 1      | Sim          |
+| ativo    | bool  | global  | 5     | 1      | Sim          |
+| bonus    | int   | bloco_2 | 12    | 9      | Sim          |
++----------+-------+---------+-------+--------+--------------+
+
+============================================================
+4. RESUMO DA EXECUCAO
+============================================================
+Nenhum erro encontrado nas fases lexica, sintatica e semantica.
+RESULTADO: CODIGO ACEITO
+\end{verbatim}
+
+\subsection{Teste 2 — Controle de Escopo (\texttt{teste2\_escopo\_valido.txt})}
+
+\textbf{Tabela de Símbolos e Veredito:}
+\begin{verbatim}
++------+-------+---------+-------+--------+--------------+
+| Nome | Tipo  | Escopo  | Linha | Coluna | Inicializada |
++------+-------+---------+-------+--------+--------------+
+| x    | int   | global  | 2     | 1      | Sim          |
+| taxa | float | global  | 3     | 1      | Sim          |
+| x    | bool  | bloco_1 | 7     | 5      | Sim          |
+| y    | int   | bloco_2 | 9     | 9      | Sim          |
++------+-------+---------+-------+--------+--------------+
+RESULTADO: CODIGO ACEITO
+\end{verbatim}
+
+\subsection{Teste 3 — Erro Léxico (\texttt{teste3\_erro\_lexico.txt})}
+
+\textbf{Saída:}
+\begin{verbatim}
+Total de erros encontrados: 2
+  - [LEXICO] [Linha 3, Coluna 12] Caractere inválido '@'
+  - [LEXICO] [Linha 4, Coluna 1] Caractere inválido '#'
+RESULTADO: CODIGO REJEITADO (2 erro(s))
+\end{verbatim}
+
+\subsection{Teste 4 — Erro Sintático (\texttt{teste4\_erro\_sintatico.txt})}
+
+\textbf{Saída:}
+\begin{verbatim}
+Total de erros encontrados: 1
+  - [SINTATICO] [Linha 3, Coluna 1] Token inesperado 'int' (INT)
+RESULTADO: CODIGO REJEITADO (1 erro(s))
+\end{verbatim}
+
+\subsection{Teste 5 — Erros Semânticos (\texttt{teste5\_erro\_semantico.txt})}
+
+\textbf{Saída:}
+\begin{verbatim}
++---------+-------+---------+-------+--------+--------------+
+| Nome    | Tipo  | Escopo  | Linha | Coluna | Inicializada |
++---------+-------+---------+-------+--------+--------------+
+| a       | int   | global  | 2     | 1      | Sim          |
+| b       | int   | global  | 4     | 1      | Sim          |
+| c       | float | global  | 5     | 1      | Sim          |
+| interna | int   | bloco_1 | 8     | 5      | Sim          |
+| flag    | bool  | bloco_2 | 13    | 5      | Sim          |
++---------+-------+---------+-------+--------+--------------+
+
+Total de erros encontrados: 6
+  - [SEMANTICO] [Linha 3, Coluna 1] Variável 'a' já declarada neste escopo
+      (global, linha 2)
+  - [SEMANTICO] [Linha 4, Coluna 1] Tipo incompatível na inicialização de 'b':
+      esperado 'int', encontrado 'bool'
+  - [SEMANTICO] [Linha 5, Coluna 15] Divisão por zero literal detectada
+  - [SEMANTICO] [Linha 10, Coluna 5] Variável 'interna' não declarada
+  - [SEMANTICO] [Linha 12, Coluna 1] Condição do 'if' deve ser do tipo 'bool',
+      encontrado 'int'
+  - [SEMANTICO] [Linha 14, Coluna 14] Operador aritmético '+' inválido para tipos
+      'bool' e 'int'
+RESULTADO: CODIGO REJEITADO (6 erro(s))
+\end{verbatim}
+
+\end{document}

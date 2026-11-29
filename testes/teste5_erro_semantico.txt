@@ -1,0 +1,15 @@
+// Teste 5: Codigo sintaticamente valido com diversos erros semanticos
+int a = 10;
+int a = 20;             // Erro 1: redeclaracao no mesmo escopo
+int b = true;           // Erro 2: tipo incompativel na inicializacao
+float c = 5.0 / 0;      // Erro 3: divisao por zero literal
+
+{
+    int interna = 3;
+}
+a = interna + 1;        // Erro 4: variavel fora do escopo (nao declarada aqui)
+
+if (a + 1) {            // Erro 5: condicao do if nao booleana
+    bool flag = false;
+    a = flag + 2;       // Erro 6: operacao aritmetica com bool e atribuicao incompativel
+}

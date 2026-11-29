@@ -1,0 +1,4 @@
+// Teste 4: Codigo com erro sintatico (falta de ';' na declaracao)
+int x = 10
+int y = 20;
+x = x + y;

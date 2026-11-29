@@ -1,0 +1,17 @@
+// Teste 1: Programa completo valido com declaracoes, expressoes, if/else e while
+int contador = 0;
+int limite = 5;
+float media = 0.0;
+bool ativo = true;
+
+while (contador < limite && ativo) {
+    contador = contador + 1;
+    media = (media + contador) / 2.0;
+
+    if (media >= 2.5 || !ativo) {
+        int bonus = 10;
+        contador = contador + bonus;
+    } else {
+        contador = contador + 0;
+    }
+}
