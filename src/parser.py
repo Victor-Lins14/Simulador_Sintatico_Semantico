@@ -5,7 +5,7 @@ import sys
 from typing import Optional
 import ply.yacc as yacc
 
-from ast_nodes import (
+from src.ast_nodes import (
     Atribuicao,
     Bloco,
     Condicional,
@@ -17,7 +17,7 @@ from ast_nodes import (
     Programa,
     Repeticao,
 )
-from lexer import calcular_coluna, criar_lexer, tokens
+from src.lexer import calcular_coluna, criar_lexer, tokens
 
 # Precedência dos operadores (da menor para a maior)
 precedence = (
@@ -192,7 +192,7 @@ def _obter_parser():
             module=sys.modules[__name__],
             debug=False,
             write_tables=True,
-            tabmodule="parsetab",
+            tabmodule="src.parsetab",
             outputdir=diretorio_atual,
         )
     return _parser_cache

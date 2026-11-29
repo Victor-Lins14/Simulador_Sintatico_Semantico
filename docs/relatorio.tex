@@ -6,12 +6,13 @@
 \usepackage{geometry}
 \usepackage{amsmath,amssymb}
 \usepackage{verbatim}
+\usepackage[colorlinks=true, urlcolor=blue, linkcolor=black]{hyperref}
 
 \geometry{margin=2.5cm}
 \sloppy
 
 \title{Relatório — Analisador Léxico, Sintático e Semântico com PLY}
-\author{Victor Lins (Matrícula: 2410448) \\ Disciplina: Aspectos Teóricos da Computação}
+\author{Victor Lins (Matrícula: 2410448) \\ Disciplina: Aspectos Teóricos da Computação \\ Repositório: \url{https://github.com/Victor-Lins14/Simulador_Sintatico_Semantico}}
 \date{\today}
 
 \begin{document}
@@ -28,11 +29,11 @@ Na etapa anterior (\texttt{Simulador\_Lexico}), desenvolveu-se um analisador lé
     \item Construção da \textbf{Árvore Sintática Abstrata (AST)} e análise semântica com \textbf{Tabela de Símbolos}.
 \end{itemize}
 
-Optou-se por \textbf{Python + PLY (Python Lex-Yacc 3.11)} por reproduzir diretamente a arquitetura clássica Lex/Yacc (equivalente a JFlex + JCup), com especificação declarativa simples, geração automática das tabelas \textbf{LALR(1)} (\texttt{parsetab.py}) e integração direta com as estruturas da AST e da Tabela de Símbolos.
+Optou-se por \textbf{Python + PLY (Python Lex-Yacc 3.11)} por reproduzir diretamente a arquitetura clássica Lex/Yacc (equivalente a JFlex + JCup), com especificação declarativa simples, geração automática das tabelas \textbf{LALR(1)} (\texttt{src/parsetab.py}) e integração direta com as estruturas da AST e da Tabela de Símbolos.
 
 \section{Especificação Léxica e Gramática Livre de Contexto (GLC)}
 
-\subsection{Tokens e Expressões Regulares (\texttt{lexer.py})}
+\subsection{Tokens e Expressões Regulares (\texttt{src/lexer.py})}
 
 Os lexemas da linguagem são classificados nos seguintes tokens:
 \begin{itemize}
@@ -94,7 +95,7 @@ Além disso, o uso obrigatório de \texttt{bloco} (\texttt{\{ ... \}}) em \textt
 
 \section{Tabela de Símbolos e Regras Semânticas}
 
-\subsection{Estrutura da Tabela de Símbolos (\texttt{semantico.py})}
+\subsection{Estrutura da Tabela de Símbolos (\texttt{src/semantico.py})}
 
 A \texttt{TabelaSimbolos} organiza escopos aninhados por meio de uma pilha (\texttt{pilha\_escopos}), iniciando em \texttt{global}. Cada bloco \texttt{\{ ... \}} empilha um novo escopo (\texttt{bloco\_1}, \texttt{bloco\_2}, ...) ao entrar e o desempilha ao sair. Cada entrada (\texttt{Simbolo}) armazena: \texttt{nome}, \texttt{tipo}, \texttt{escopo}, \texttt{linha}, \texttt{coluna} e \texttt{inicializada}. Todas as declarações são registradas em \texttt{todos\_simbolos} para exibição final completa.
 
@@ -111,12 +112,16 @@ A \texttt{TabelaSimbolos} organiza escopos aninhados por meio de uma pilha (\tex
 
 \section{Implementação e Arquivos Integrados}
 
+O código-fonte completo está disponível no GitHub: \url{https://github.com/Victor-Lins14/Simulador_Sintatico_Semantico}.
+
 \begin{itemize}
-    \item \texttt{lexer.py}: especificação léxica em \texttt{ply.lex} (equivalente ao \texttt{.flex}).
-    \item \texttt{parser.py}: especificação da GLC em \texttt{ply.yacc} (equivalente ao \texttt{.cup}), gerando \texttt{parsetab.py}.
-    \item \texttt{ast\_nodes.py}: definição das classes da AST e função \texttt{formatar\_arvore} em ASCII.
-    \item \texttt{semantico.py}: implementação da \texttt{TabelaSimbolos} e do \texttt{AnalisadorSemantico}.
-    \item \texttt{main.py}: executável CLI que integra as fases léxica, sintática e semântica.
+    \item \texttt{src/lexer.py}: especificação léxica em \texttt{ply.lex} (equivalente ao \texttt{.flex}).
+    \item \texttt{src/parser.py}: especificação da GLC em \texttt{ply.yacc} (equivalente ao \texttt{.cup}), gerando \texttt{src/parsetab.py}.
+    \item \texttt{src/ast\_nodes.py}: definição das classes da AST e função \texttt{formatar\_arvore} em ASCII.
+    \item \texttt{src/semantico.py}: implementação da \texttt{TabelaSimbolos} e do \texttt{AnalisadorSemantico}.
+    \item \texttt{main.py}: executável CLI na raiz que integra as fases léxica, sintática e semântica.
+    \item \texttt{scripts/}: scripts de automação dos testes (\texttt{run.ps1} e \texttt{run.sh}).
+    \item \texttt{docs/} e \texttt{testes/}: documentação/relatórios e arquivos de entrada para validação.
 \end{itemize}
 
 \section{Exemplos de Execução e Testes}

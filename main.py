@@ -3,10 +3,10 @@
 import os
 import sys
 
-from ast_nodes import formatar_arvore
-from lexer import analisar_lexico
-from parser import analisar_sintatico
-from semantico import AnalisadorSemantico
+from src.ast_nodes import formatar_arvore
+from src.lexer import analisar_lexico
+from src.parser import analisar_sintatico
+from src.semantico import AnalisadorSemantico
 
 
 def _configurar_saida_utf8() -> None:

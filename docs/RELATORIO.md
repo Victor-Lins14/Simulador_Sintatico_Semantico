@@ -3,6 +3,7 @@
 **Aluno:** Victor Lins — **Matrícula:** 2410448  
 **Disciplina:** Aspectos Teóricos da Computação  
 **Atividade:** Analisador sintático e semântico com geradores de código  
+**Repositório GitHub:** https://github.com/Victor-Lins14/Simulador_Sintatico_Semantico  
 
 ---
 
@@ -15,13 +16,13 @@ Na etapa anterior (`Simulador_Lexico`), utilizou-se o JFlex integrado a uma pilh
 - Estruturas de controle (`if` / `else` e `while`) e blocos aninhados (`{ ... }`);
 - Construção de **Árvore Sintática Abstrata (AST)** e verificação **semântica** com **Tabela de Símbolos**.
 
-Optou-se por **Python + PLY (Python Lex-Yacc 3.11)** por oferecer exatamente o modelo clássico de geradores **Lex/Yacc** (equivalente direto à dupla JFlex + JCup) com especificação declarativa limpa, geração automática das tabelas **LALR(1)** (`parsetab.py`) e fácil manutenção.
+Optou-se por **Python + PLY (Python Lex-Yacc 3.11)** por oferecer exatamente o modelo clássico de geradores **Lex/Yacc** (equivalente direto à dupla JFlex + JCup) com especificação declarativa limpa, geração automática das tabelas **LALR(1)** (`src/parsetab.py`) e fácil manutenção.
 
 ---
 
 ## 2. Especificação Léxica e Gramática Livre de Contexto (GLC)
 
-### 2.1 Tokens e Expressões Regulares (`lexer.py`)
+### 2.1 Tokens e Expressões Regulares (`src/lexer.py`)
 
 | Token | Padrão / Lexema | Categoria |
 | :--- | :--- | :--- |
@@ -92,7 +93,7 @@ Além disso, exigir que `if`, `else` e `while` utilizem obrigatoriamente `bloco`
 
 ## 3. Tabela de Símbolos e Regras Semânticas
 
-### 3.1 Estrutura da Tabela de Símbolos (`semantico.py`)
+### 3.1 Estrutura da Tabela de Símbolos (`src/semantico.py`)
 
 A `TabelaSimbolos` utiliza uma **pilha de escopos** (`pilha_escopos`), iniciando com o escopo `"global"`. A cada entrada em um `Bloco` (`{ ... }`), um novo escopo nomeado (`bloco_1`, `bloco_2`, ...) é empilhado; ao final do bloco, o escopo é desempilhado.
 
@@ -122,11 +123,13 @@ Todas as declarações são preservadas em `todos_simbolos` para exibição comp
 
 ## 4. Arquitetura e Arquivos do Analisador Integrado
 
-- `lexer.py`: especificação léxica em PLY (`ply.lex`), equivalente ao arquivo `.flex`, com cálculo preciso de linha e coluna e coleta de caracteres inválidos.
-- `parser.py`: especificação da GLC e precedência em PLY (`ply.yacc`), equivalente ao arquivo `.cup`, gerando automaticamente o arquivo `parsetab.py` com as tabelas LALR(1) e construindo os nós da AST.
-- `ast_nodes.py`: definição dos nós da AST (`Programa`, `Bloco`, `Declaracao`, `Atribuicao`, `Condicional`, `Repeticao`, `OpBinaria`, `OpUnaria`, `Literal`, `Identificador`) e função `formatar_arvore` em ASCII.
-- `semantico.py`: implementação da `TabelaSimbolos` com pilha de escopos e da classe `AnalisadorSemantico`.
-- `main.py`: interface de linha de comando que integra as 3 fases em sequência e exibe tokens, AST, Tabela de Símbolos e relatório de erros.
+- `src/lexer.py`: especificação léxica em PLY (`ply.lex`), equivalente ao arquivo `.flex`, com cálculo preciso de linha e coluna e coleta de caracteres inválidos.
+- `src/parser.py`: especificação da GLC e precedência em PLY (`ply.yacc`), equivalente ao arquivo `.cup`, gerando automaticamente o arquivo `src/parsetab.py` com as tabelas LALR(1) e construindo os nós da AST.
+- `src/ast_nodes.py`: definição dos nós da AST (`Programa`, `Bloco`, `Declaracao`, `Atribuicao`, `Condicional`, `Repeticao`, `OpBinaria`, `OpUnaria`, `Literal`, `Identificador`) e função `formatar_arvore` em ASCII.
+- `src/semantico.py`: implementação da `TabelaSimbolos` com pilha de escopos e da classe `AnalisadorSemantico`.
+- `main.py`: interface de linha de comando na raiz que integra as 3 fases em sequência e exibe tokens, AST, Tabela de Símbolos e relatório de erros.
+- `scripts/`: scripts `run.ps1` e `run.sh` para executar toda a suíte de testes.
+- `docs/` e `testes/`: relatórios técnicos e arquivos de entrada para validação.
 
 ---
 

@@ -1,5 +1,8 @@
 #!/usr/bin/env bash
 
+RAIZ="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$RAIZ" || exit 1
+
 for teste in \
     testes/teste1_valido.txt \
     testes/teste2_escopo_valido.txt \

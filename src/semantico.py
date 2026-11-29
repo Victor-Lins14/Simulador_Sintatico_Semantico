@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 from typing import Any, Optional
 
-from ast_nodes import (
+from src.ast_nodes import (
     Atribuicao,
     Bloco,
     Condicional,
