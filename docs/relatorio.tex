@@ -2,7 +2,7 @@
 
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
-\usepackage[brazil]{babel}
+\usepackage[brazilian]{babel}
 \usepackage{geometry}
 \usepackage{amsmath,amssymb}
 \usepackage{verbatim}
@@ -11,8 +11,12 @@
 \geometry{margin=2.5cm}
 \sloppy
 
+\makeatletter
+\renewcommand{\verbatim@font}{\footnotesize\ttfamily}
+\makeatother
+
 \title{Relatório — Analisador Léxico, Sintático e Semântico com PLY}
-\author{Victor Lins (Matrícula: 2410448) \\ Disciplina: Aspectos Teóricos da Computação \\ Repositório: \url{https://github.com/Victor-Lins14/Simulador_Sintatico_Semantico}}
+\author{Victor Lins (Matrícula: 2410448) \\ Disciplina: Aspectos Teóricos da Computação \\ Repositório GitHub: \\ {\small\url{https://github.com/Victor-Lins14/Simulador_Sintatico_Semantico}}}
 \date{\today}
 
 \begin{document}
@@ -46,7 +50,7 @@ Os lexemas da linguagem são classificados nos seguintes tokens:
     \item \textbf{Ignorados:} comentários de linha (\texttt{//[\textasciicircum\textbackslash n]*}) e espaços em branco (\texttt{[ \textbackslash t\textbackslash r]+}), mantendo a contagem de linhas (\texttt{\textbackslash n+}) e colunas.
 \end{itemize}
 
-\subsection{Definição Formal da GLC ($G = (V, T, P, S)$)}
+\subsection{Definição Formal da GLC (\texorpdfstring{$G = (V, T, P, S)$}{G = (V, T, P, S)})}
 
 \begin{itemize}
     \item $S = \texttt{programa}$ (símbolo inicial);
@@ -112,7 +116,8 @@ A \texttt{TabelaSimbolos} organiza escopos aninhados por meio de uma pilha (\tex
 
 \section{Implementação e Arquivos Integrados}
 
-O código-fonte completo está disponível no GitHub: \url{https://github.com/Victor-Lins14/Simulador_Sintatico_Semantico}.
+O código-fonte completo está disponível no GitHub:\\
+\url{https://github.com/Victor-Lins14/Simulador_Sintatico_Semantico}
 
 \begin{itemize}
     \item \texttt{src/lexer.py}: especificação léxica em \texttt{ply.lex} (equivalente ao \texttt{.flex}).
