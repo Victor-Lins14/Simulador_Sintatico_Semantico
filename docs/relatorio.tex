@@ -11,9 +11,7 @@
 \geometry{margin=2.5cm}
 \sloppy
 
-\makeatletter
-\renewcommand{\verbatim@font}{\footnotesize\ttfamily}
-\makeatother
+\AddToHook{env/verbatim/begin}{\footnotesize}
 
 \title{Relatório — Analisador Léxico, Sintático e Semântico com PLY}
 \author{Victor Lins (Matrícula: 2410448) \\ Disciplina: Aspectos Teóricos da Computação \\ Repositório GitHub: \\ {\small\url{https://github.com/Victor-Lins14/Simulador_Sintatico_Semantico}}}
